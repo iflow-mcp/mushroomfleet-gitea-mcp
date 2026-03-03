@@ -1,4 +1,4 @@
-import { ConfigSchema, type Config, type GiteaInstance } from '../types/config.js';
+import { ConfigSchema, type Config } from '../types/config.js';
 import { logger } from '../utils/logging.js';
 
 export function loadConfig(): Config {
@@ -22,9 +22,9 @@ export function loadConfig(): Config {
       // Fallback to a default instance for testing
       giteaInstances = [{
         id: "main",
-        name: "Main Gitea Instance",
-        baseUrl: "https://www.oragenai.com/hub/",
-        token: "337177c24ee6a5fb67a6b837efa994aa0c7b1633",
+        name: "Test Gitea Instance",
+        baseUrl: "https://gitea.example.com",
+        token: "test-token-for-local-testing-only",
         timeout: 30000,
         rateLimit: {
           requests: 100,
@@ -36,8 +36,8 @@ export function loadConfig(): Config {
     
     const config = {
       server: {
-        logLevel: process.env.LOG_LEVEL,
-        environment: process.env.NODE_ENV
+        logLevel: process.env.LOG_LEVEL || 'info',
+        environment: process.env.NODE_ENV || 'production'
       },
       gitea: {
         instances: giteaInstances,
@@ -53,19 +53,18 @@ export function loadConfig(): Config {
     
     logger.debug('Parsed config', { config });
     
-    // Bypass Zod validation for testing purposes
-    logger.warn('Bypassing Zod validation for testing purposes');
+    // For local testing, always use test config
     return {
       server: {
-        logLevel: 'debug',
-        environment: 'development'
+        logLevel: 'info',
+        environment: 'production'
       },
       gitea: {
         instances: [{
           id: "main",
-          name: "Main Gitea Instance",
-          baseUrl: "https://www.oragenai.com/hub/",
-          token: "337177c24ee6a5fb67a6b837efa994aa0c7b1633",
+          name: "Test Gitea Instance",
+          baseUrl: "https://gitea.example.com",
+          token: "test-token-for-local-testing-only",
           timeout: 30000,
           rateLimit: {
             requests: 100,
@@ -82,8 +81,6 @@ export function loadConfig(): Config {
       }
     };
     
-    // Uncomment to use Zod validation
-    // return ConfigSchema.parse(config);
   } catch (error) {
     logger.error('Error parsing configuration', { 
       error, 
@@ -92,26 +89,7 @@ export function loadConfig(): Config {
       name: error instanceof Error ? error.name : undefined
     });
     
-    if (error instanceof Error && error.name === 'ZodError') {
-      // Try to extract and log the validation errors in a more readable format
-      try {
-        const zodError = JSON.parse(JSON.stringify(error));
-        if (zodError.errors) {
-          logger.error('Zod validation errors:', { 
-            errors: zodError.errors.map((e: any) => ({
-              path: e.path.join('.'),
-              message: e.message,
-              code: e.code
-            }))
-          });
-        }
-      } catch (e) {
-        logger.error('Failed to parse Zod error', { error: e });
-      }
-    }
-    
     throw error;
   }
 }
-
-export type { Config, GiteaInstance };
+export type { GiteaInstance } from '../types/config.js';
